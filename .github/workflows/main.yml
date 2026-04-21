@@ -1,0 +1,34 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Install dependencies
+      run: |
+        sudo apt update
+        sudo apt install -y python3-pip python3-setuptools git zip unzip openjdk-17-jdk
+        pip3 install --upgrade pip
+        pip3 install buildozer cython
+
+    - name: Build APK
+      run: |
+        buildozer init || true
+        sed -i 's/title = .*/title = FlappyGame/' buildozer.spec
+        sed -i 's/package.name = .*/package.name = flappygame/' buildozer.spec
+        sed -i 's/package.domain = .*/package.domain = org.test/' buildozer.spec
+        sed -i 's/requirements = .*/requirements = python3,kivy/' buildozer.spec
+        buildozer -v android debug
+
+    - name: Upload APK
+      uses: actions/upload-artifact@v3
+      with:
+        name: flappy-apk
+        path: bin/*.apk
